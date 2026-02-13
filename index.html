@@ -19,6 +19,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="custom.css">
 </head>
 
 <body>
@@ -56,15 +57,18 @@
             <section class="section image-upload-section" id="imageUploadSection">
                 <h2 class="section-title"><span class="section-icon">🖼️</span> Store Branding</h2>
                 <div class="upload-area">
-                    <div class="upload-preview" id="uploadPreview">
-                        <img id="previewImg" src="" alt="Store logo preview" />
-                        <div class="upload-placeholder" id="uploadPlaceholder">
-                            <span class="upload-icon">📷</span>
-                            <span>Upload Store Logo</span>
+                    <label class="upload-wrapper" for="imageInput">
+                        <div class="upload-preview" id="uploadPreview">
+                            <img id="previewImg" src="" alt="Store logo preview" />
+                            <div class="upload-placeholder" id="uploadPlaceholder">
+                                <span class="upload-icon">📷</span>
+                                <span>Upload Store Logo</span>
+                            </div>
+                            <!-- Edit Overlay -->
+                            <div class="upload-overlay">
+                                <span class="overlay-icon">✏️</span> Click to Edit
+                            </div>
                         </div>
-                    </div>
-                    <label class="upload-btn" for="imageInput">
-                        Choose Image
                         <input type="file" id="imageInput" accept="image/*" hidden />
                     </label>
                 </div>
@@ -100,8 +104,8 @@
                 <div class="action-buttons">
                     <button class="btn btn-primary" onclick="generateBill()"><span class="btn-icon">🧾</span> Generate
                         Bill</button>
-                    <button class="btn btn-danger" onclick="resetAll()"><span class="btn-icon">🔄</span> Reset
-                        All</button>
+                    <button class="btn btn-danger" onclick="openResetModal()"><span class="btn-icon">🔄</span>
+                        Reset...</button>
                 </div>
             </section>
 
@@ -147,15 +151,14 @@
         <!-- ==================== PAGE: VERIFY ==================== -->
         <div class="page" id="page-verify" data-page="verify">
 
-            <!-- ========== BILL VERIFICATION ========== -->
+            <!-- ========== BILL SEARCH ========== -->
             <section class="section verify-section" id="verifySection">
-                <h2 class="section-title"><span class="section-icon">🔍</span> Bill Verification</h2>
+                <h2 class="section-title"><span class="section-icon">🔍</span> Bill Search</h2>
                 <div class="verify-form">
-                    <input type="text" id="verifyInput" class="verify-input" placeholder="Enter Bill ID..." />
-                    <button class="btn btn-accent" onclick="verifyBill()"><span class="btn-icon">✅</span>
-                        Verify</button>
+                    <input type="text" id="billSearchInput" class="verify-input"
+                        placeholder="Search by Bill ID, amount, or date..." oninput="filterBills()" />
                 </div>
-                <div id="verifyResult" class="verify-result"></div>
+                <!-- Search results will update the Bill History list below -->
             </section>
 
             <!-- ========== BILL HISTORY ========== -->
@@ -200,14 +203,19 @@
                                 <span>No image</span>
                             </div>
                         </div>
-                        <div class="product-img-actions">
-                            <label class="btn btn-sm btn-outline" for="modalImgInput">
-                                📁 Choose Image
-                                <input type="file" id="modalImgInput" accept="image/*" hidden
-                                    onchange="handleProductImage(this)" />
-                            </label>
-                            <button class="btn btn-sm btn-danger-outline" type="button"
-                                onclick="removeProductImage()">🗑️ Remove</button>
+                        <div class="product-img-actions-col">
+                            <div class="img-input-row">
+                                <label class="btn btn-sm btn-outline" for="modalImgInput">
+                                    📁 Upload
+                                    <input type="file" id="modalImgInput" accept="image/*" hidden
+                                        onchange="handleProductImage(this)" />
+                                </label>
+                                <span class="text-or">OR</span>
+                                <input type="text" id="modalImgUrl" class="form-input form-input-sm"
+                                    placeholder="Paste Image URL..." oninput="handleProductUrl(this)" />
+                            </div>
+                            <button class="btn btn-sm btn-danger-outline btn-full-width" type="button"
+                                onclick="removeProductImage()">🗑️ Remove Image</button>
                         </div>
                     </div>
                 </div>
@@ -225,6 +233,41 @@
                 <button class="btn btn-primary" onclick="saveProduct()"><span class="btn-icon">💾</span> Save
                     Product</button>
                 <button class="btn btn-outline" onclick="closeProductModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== RESET MODAL ==================== -->
+    <div class="modal-overlay" id="resetModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 class="modal-title">⚠️ Reset Options</h3>
+                <button class="modal-close" onclick="closeResetModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Choose what you want to reset:</p>
+                <div class="reset-options">
+                    <button class="btn btn-outline" onclick="resetCurrentSale()">
+                        <span class="btn-icon">🔄</span> Clear Current Sale
+                        <small>Resets "Sold" counts only</small>
+                    </button>
+                    <button class="btn btn-danger-outline" onclick="clearBillHistory()">
+                        <span class="btn-icon">🧾</span> Clear Bill History
+                        <small>Deletes all saved bills</small>
+                    </button>
+                    <button class="btn btn-danger-outline" onclick="deleteAllProducts()">
+                        <span class="btn-icon">📦</span> Delete All Products
+                        <small>Removes all inventory data</small>
+                    </button>
+                    <hr class="modal-divider">
+                    <button class="btn btn-danger" onclick="factoryReset()">
+                        <span class="btn-icon">⛔</span> Factory Reset
+                        <small>Delete Everything & Reload</small>
+                    </button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeResetModal()">Cancel</button>
             </div>
         </div>
     </div>

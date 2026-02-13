@@ -1,0 +1,137 @@
+/* ========================= NEW FEATURES STYLES ========================= */
+
+/* --- Store Branding Overlay --- */
+.upload-wrapper {
+    cursor: pointer;
+    display: block;
+}
+
+.upload-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    font-weight: 600;
+    font-size: 0.85rem;
+    gap: 4px;
+    backdrop-filter: blur(2px);
+    z-index: 2;
+    pointer-events: none;
+}
+
+.upload-wrapper:hover .upload-overlay {
+    opacity: 1;
+}
+
+.overlay-icon {
+    font-size: 1.4rem;
+    margin-bottom: 2px;
+}
+
+/* Ensure parent has relative positioning */
+.upload-preview {
+    position: relative !important;
+}
+
+/* --- Product Modal Image Inputs --- */
+.product-img-actions-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+}
+
+.img-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.text-or {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #999;
+    text-transform: uppercase;
+    flex-shrink: 0;
+}
+
+.form-input-url {
+    font-size: 0.85rem;
+    flex: 1;
+}
+
+.btn-full-width {
+    width: 100%;
+    justify-content: center;
+}
+
+/* --- Reset Modal Options --- */
+.reset-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.reset-options .btn {
+    justify-content: flex-start;
+    text-align: left;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    width: 100%;
+}
+
+.reset-options .btn small {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 400;
+    opacity: 0.8;
+    width: 100%;
+    margin-top: 2px;
+    margin-left: 28px;
+}
+
+.modal-divider {
+    border: 0;
+    border-top: 1px solid #ddd;
+    margin: 10px 0;
+}
+
+.btn-danger-outline {
+    background: transparent;
+    color: #dc3545;
+    border: 1.5px solid #ffcccc;
+}
+
+.btn-danger-outline:hover {
+    background: #fff5f5;
+    border-color: #dc3545;
+}
+
+/* --- Undo Toast Action --- */
+.toast-action-btn {
+    background: #ffffff;
+    color: #333;
+    border: 1px solid #ddd;
+    padding: 4px 12px;
+    margin-left: 12px;
+    cursor: pointer;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: all 0.2s;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.toast-action-btn:hover {
+    background: #f0f0f0;
+    transform: translateY(-1px);
+}

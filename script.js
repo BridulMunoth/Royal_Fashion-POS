@@ -94,6 +94,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderBillHistory();
   loadImage();
   setupImageUpload();
+  warnIfStorageLow();
 });
 
 // ========================= PERSISTENCE =========================
@@ -104,7 +105,12 @@ function loadProductDefs() {
 }
 
 function saveProductDefs() {
-  localStorage.setItem('rf_productDefs', JSON.stringify(productDefs));
+  try {
+    localStorage.setItem('rf_productDefs', JSON.stringify(productDefs));
+  } catch (e) {
+    console.error('Error saving product definitions', e);
+    showToast('Unable to save products: localStorage may be full.', true);
+  }
 }
 
 function loadInventoryState() {
@@ -121,8 +127,72 @@ function loadProductImages() {
   productImages = saved ? JSON.parse(saved) : {};
 }
 
+/**
+ * Show warning if storage usage exceeds 90% of assumed limit.
+ */
+function warnIfStorageLow() {
+  const used = getLocalStorageUsage();
+  const MAX = 5 * 1024 * 1024;
+  if (used > MAX * 0.9) {
+    showToast('Warning: localStorage usage is high. Consider removing old images or data.', true);
+  }
+}
+
+// ----- localStorage helpers ------------------------------------------------
+
+/**
+ * Estimate byte size of a string using Blob.
+ * @param {string} str
+ * @returns {number}
+ */
+function estimateSizeBytes(str) {
+  return new Blob([str]).size;
+}
+
+/**
+ * Compute current approximate usage of localStorage (all keys) in bytes.
+ * @returns {number}
+ */
+function getLocalStorageUsage() {
+  let total = 0;
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    const value = localStorage.getItem(key) || '';
+    total += estimateSizeBytes(key) + estimateSizeBytes(value);
+  }
+  return total;
+}
+
+/**
+ * Check if a given number of additional bytes can fit (threshold ~4.5MB).
+ * @param {number} extraBytes
+ * @returns {boolean}
+ */
+function hasStorageSpace(extraBytes) {
+  const MAX = 5 * 1024 * 1024; // 5MB nominal limit
+  const SAFETY = 500 * 1024;   // leave 500KB free as buffer
+  return (getLocalStorageUsage() + extraBytes) < (MAX - SAFETY);
+}
+
+/**
+ * Save product images safely, handling potential quota errors.
+ */
 function saveProductImages() {
-  localStorage.setItem('rf_productImages', JSON.stringify(productImages));
+  try {
+    const json = JSON.stringify(productImages);
+    const bytes = estimateSizeBytes(json);
+    if (!hasStorageSpace(bytes - estimateSizeBytes(localStorage.getItem('rf_productImages') || ''))) {
+      showToast('Not enough storage space to save images; the latest image may be dropped.', true);
+      // do not overwrite existing images if space is insufficient
+      return;
+    }
+    localStorage.setItem('rf_productImages', json);
+    // warn user if space is getting tight
+    warnIfStorageLow();
+  } catch (e) {
+    console.error('Error saving product images', e);
+    showToast('Unable to save images: localStorage may be full.', true);
+  }
 }
 
 /**
@@ -183,9 +253,10 @@ function renderProducts() {
         const key = `${product.id}_${size.id}`;
         const entry = getInvEntry(product.id, size.id);
         const remaining = Math.max(entry.stock - entry.sold, 0);
-        const revenue = entry.totalSold * product.price;
+        // revenue includes completed and current-batch sales
+        const revenue = (entry.totalSold + entry.sold) * product.price;
 
-        productTotalSold += entry.totalSold;
+        productTotalSold += entry.totalSold + entry.sold;
         productTotalRevenue += revenue;
 
         sizeRows += `
@@ -207,7 +278,7 @@ function renderProducts() {
             </div>
             <div class="sinv-stats">
               <span>Rem: <strong id="remaining-${key}">${remaining}</strong></span>
-              <span class="sold-total">Sold: <strong id="totalSold-${key}">${entry.totalSold}</strong></span>
+              <span class="sold-total">Sold: <strong id="totalSold-${key}">${entry.totalSold + entry.sold}</strong></span>
               <span class="revenue" id="revenue-${key}">₹${revenue.toLocaleString('en-IN')}</span>
             </div>
           </div>`;
@@ -353,7 +424,8 @@ function refreshRowStats(key) {
   // Determine price from product defs
   const price = getPriceForKey(key);
   const remaining = Math.max(entry.stock - entry.sold, 0);
-  const revenue = entry.totalSold * price;
+  // include current batch sold as part of displayed revenue
+  const revenue = (entry.totalSold + entry.sold) * price;
 
   const remEl = document.getElementById(`remaining-${key}`);
   const revEl = document.getElementById(`revenue-${key}`);
@@ -391,8 +463,8 @@ function refreshProductFooter(key) {
     const k = `${product.id}_${s.id}`;
     const entry = inventoryState[k];
     if (entry) {
-      totalSold += entry.totalSold;
-      totalRevenue += entry.totalSold * product.price;
+      totalSold += entry.totalSold + entry.sold;
+      totalRevenue += (entry.totalSold + entry.sold) * product.price;
     }
   });
 
@@ -426,7 +498,10 @@ function updateGrandTotal() {
   productDefs.forEach((p) => {
     p.sizes.forEach((s) => {
       const entry = inventoryState[`${p.id}_${s.id}`];
-      if (entry) total += entry.totalSold * p.price;
+      if (entry) {
+        // include both historic sales and current batch in summary
+        total += (entry.totalSold + entry.sold) * p.price;
+      }
     });
   });
   document.getElementById('grandTotal').textContent = `₹${total.toLocaleString('en-IN')}`;
@@ -463,6 +538,12 @@ function openProductModal(editId) {
     modalImageData = null;
   }
 
+  // Pre-fill URL input if image is a URL
+  const urlInput = document.getElementById('modalImgUrl');
+  if (urlInput) {
+    urlInput.value = (modalImageData && !modalImageData.startsWith('data:')) ? modalImageData : '';
+  }
+
   renderModalSizes();
   refreshModalImage();
   modal.classList.add('active');
@@ -473,6 +554,7 @@ function closeProductModal() {
   document.getElementById('productModal').classList.remove('active');
   modalImageData = null;
   document.getElementById('modalImgInput').value = '';
+  document.getElementById('modalImgUrl').value = '';
 }
 
 /** Handle product image file selection with 3MB size limit. */
@@ -480,25 +562,42 @@ function handleProductImage(input) {
   const file = input.files[0];
   if (!file) return;
 
-  const MAX_SIZE = 3 * 1024 * 1024; // 3 MB
+  const MAX_SIZE = 3 * 1024 * 1024; // 3 MB per-file limit
   if (file.size > MAX_SIZE) {
     showToast('Image too large! Max size is 3 MB.');
     input.value = '';
     return;
   }
 
-  const reader = new FileReader();
   reader.onload = (e) => {
-    modalImageData = e.target.result;
+    const data = e.target.result;
+    // check cumulative storage usage before accepting
+    const extra = estimateSizeBytes(data);
+    if (!hasStorageSpace(extra)) {
+      showToast('Not enough storage space to keep this image. Choose a smaller one.', true);
+      input.value = '';
+      return;
+    }
+    modalImageData = data;
+    document.getElementById('modalImgUrl').value = ''; // Clear URL input
     refreshModalImage();
   };
   reader.readAsDataURL(file);
+}
+
+/** Handle product image URL input. */
+function handleProductUrl(input) {
+  const url = input.value.trim();
+  document.getElementById('modalImgInput').value = ''; // Clear file input
+  modalImageData = url || null;
+  refreshModalImage();
 }
 
 /** Remove the currently selected product image. */
 function removeProductImage() {
   modalImageData = null;
   document.getElementById('modalImgInput').value = '';
+  document.getElementById('modalImgUrl').value = '';
   refreshModalImage();
   showToast('Image removed.');
 }
@@ -608,9 +707,14 @@ function saveProduct() {
     const newId = uid();
     productDefs.push({ id: newId, name, price, sizes: cleanSizes });
 
-    // Save image for new product
+    // Save image for new product (if space permits)
     if (modalImageData) {
-      productImages[newId] = modalImageData;
+      const extra = estimateSizeBytes(modalImageData);
+      if (hasStorageSpace(extra)) {
+        productImages[newId] = modalImageData;
+      } else {
+        showToast('Not enough storage space. Product added without image.', true);
+      }
     }
 
     // Auto-set stock = 1 for all sizes of new product
@@ -619,10 +723,15 @@ function saveProduct() {
     });
   }
 
-  // Save image for edited product
+  // Save image for edited product (ensure space)
   if (editId) {
     if (modalImageData) {
-      productImages[editId] = modalImageData;
+      const extra = estimateSizeBytes(modalImageData) - estimateSizeBytes(productImages[editId] || '');
+      if (hasStorageSpace(extra)) {
+        productImages[editId] = modalImageData;
+      } else {
+        showToast('Not enough storage space. Image not updated.', true);
+      }
     } else {
       delete productImages[editId];
     }
@@ -699,9 +808,14 @@ function generateBill() {
   };
 
   // Persist bill
-  const bills = JSON.parse(localStorage.getItem('rf_bills') || '[]');
+  let bills = JSON.parse(localStorage.getItem('rf_bills') || '[]');
   bills.push(bill);
-  localStorage.setItem('rf_bills', JSON.stringify(bills));
+  try {
+    localStorage.setItem('rf_bills', JSON.stringify(bills));
+  } catch (e) {
+    console.error('Error saving bill history', e);
+    showToast('Unable to save bill history: localStorage may be full.', true);
+  }
 
   // Deduct sold from stock, accumulate into totalSold, then reset current batch
   productDefs.forEach((p) => {
@@ -999,87 +1113,196 @@ function printBill() { window.print(); }
 
 // ========================= RESET =========================
 
-function resetAll() {
-  if (!confirm('Reset current selling quantities? Total sold & revenue will be preserved.')) return;
+function openResetModal() {
+  document.getElementById('resetModal').classList.add('active');
+}
+
+/** Undo System */
+let lastUndoState = null;
+
+function saveUndoState(type, data) {
+  lastUndoState = { type, data };
+}
+
+function clearUndoState() {
+  lastUndoState = null;
+}
+
+function undoLastAction() {
+  if (!lastUndoState) return;
+  const { type, data } = lastUndoState;
+
+  if (type === 'resetCurrentSale') {
+    Object.keys(data.inventory).forEach((key) => {
+      if (inventoryState[key]) {
+        inventoryState[key].sold = data.inventory[key].sold;
+        inventoryState[key].totalSold = data.inventory[key].totalSold; // Restore totalSold too if needed?
+        // Actually resetCurrentSale only clears 'sold', not 'totalSold'.
+        // Wait, resetCurrentSale clears 'sold'. 'totalSold' is cumulative?
+        // Let's check resetCurrentSale implementation.
+      }
+    });
+    // Restore inventory state
+    inventoryState = data.inventory;
+    saveInventoryState();
+    renderProducts();
+    updateGrandTotal();
+    showToast('Undo successful: Sale restored.');
+  } else if (type === 'clearBillHistory') {
+    localStorage.setItem('rf_bills', JSON.stringify(data.bills));
+    renderBillHistory();
+    showToast('Undo successful: Bills restored.');
+  } else if (type === 'deleteAllProducts') {
+    productDefs = data.productDefs;
+    inventoryState = data.inventoryState;
+    productImages = data.productImages;
+    saveProductDefs();
+    saveInventoryState();
+    saveProductImages();
+    renderProducts();
+    updateGrandTotal();
+    showToast('Undo successful: Products restored.');
+  }
+  clearUndoState();
+}
+
+function closeResetModal() {
+  document.getElementById('resetModal').classList.remove('active');
+}
+
+/** Reset only the current "Sold" counts (keep inventory & history). */
+function resetCurrentSale() {
+  if (!confirm('Clear current "Sold" counts? This will NOT affect inventory stock.')) return;
+
+  // Save state for Undo
+  saveUndoState('resetCurrentSale', {
+    inventory: JSON.parse(JSON.stringify(inventoryState))
+  });
 
   Object.keys(inventoryState).forEach((key) => {
-    inventoryState[key].sold = 0; // only reset current batch, keep totalSold
+    inventoryState[key].sold = 0;
   });
 
   saveInventoryState();
   renderProducts();
   updateGrandTotal();
   document.getElementById('invoiceSection').style.display = 'none';
-  showToast('Current quantities reset. Total sold & revenue preserved.');
+  document.getElementById('billingEmpty').style.display = 'block';
+
+  closeResetModal();
+  closeResetModal();
+  showToast('Current sale cleared.', true);
 }
 
-// ========================= BILL VERIFICATION =========================
-
-function verifyBill() {
-  const input = document.getElementById('verifyInput');
-  const resultDiv = document.getElementById('verifyResult');
-  const billId = input.value.trim();
-
-  if (!billId) {
-    resultDiv.innerHTML = '<div class="verify-error">Please enter a Bill ID.</div>';
-    return;
-  }
-
+/** Clear all bill history. */
+function clearBillHistory() {
+  if (!confirm('Delete ALL bill history? This cannot be undone.')) return;
   const bills = JSON.parse(localStorage.getItem('rf_bills') || '[]');
-  const bill = bills.find((b) => b.id === billId);
+  saveUndoState('clearBillHistory', { bills });
 
-  if (!bill) {
-    resultDiv.innerHTML = '<div class="verify-error">❌ Bill Not Found! Check the ID and try again.</div>';
+  localStorage.removeItem('rf_bills');
+  renderBillHistory();
+  // if an invoice is currently displayed, hide it since its bill may no longer exist
+  document.getElementById('invoiceSection').style.display = 'none';
+  document.getElementById('billingEmpty').style.display = 'block';
+
+  updateGrandTotal(); // recalc just in case
+  closeResetModal();
+  showToast('Bill history cleared.', true);
+}
+
+/** Delete all products and inventory. */
+function deleteAllProducts() {
+  const confirmText = '⚠ WARNING: This will delete ALL products and inventory data.\nAre you sure?';
+  if (!confirm(confirmText)) return;
+
+  saveUndoState('deleteAllProducts', {
+    productDefs: [...productDefs],
+    inventoryState: JSON.parse(JSON.stringify(inventoryState)),
+    productImages: { ...productImages }
+  });
+
+  productDefs = [];
+  inventoryState = {};
+  productImages = {};
+
+  saveProductDefs();
+  saveInventoryState();
+  saveProductImages();
+
+  renderProducts();
+  updateGrandTotal();
+  // hide any invoice display since there's nothing to bill now
+  document.getElementById('invoiceSection').style.display = 'none';
+  document.getElementById('billingEmpty').style.display = 'block';
+
+  closeResetModal();
+  closeResetModal();
+  showToast('All products deleted.', true);
+}
+
+/** Factory Reset: Wipe everything. */
+function factoryReset() {
+  const confirmText = '⛔ FACTORY RESET: All data (products, bills, images) will be lost permanently.\n\nProceed?';
+  if (!confirm(confirmText)) return;
+
+  localStorage.clear();
+  location.reload();
+}
+
+// ========================= BILL SEARCH =========================
+
+/** Filter bills by ID, date, or amount. */
+function filterBills() {
+  const query = document.getElementById('billSearchInput').value.trim().toLowerCase();
+  const bills = JSON.parse(localStorage.getItem('rf_bills') || '[]');
+
+  if (!query) {
+    renderBillHistory(bills);
     return;
   }
 
-  const rows = bill.items.map((item) =>
-    `<tr><td>${item.name}</td><td>${item.qty}</td><td>₹${item.price}</td><td>₹${item.subtotal.toLocaleString('en-IN')}</td></tr>`
-  ).join('');
+  const filtered = bills.filter((b) =>
+    b.id.toLowerCase().includes(query) ||
+    b.date.toLowerCase().includes(query) ||
+    b.total.toString().includes(query)
+  );
 
-  resultDiv.innerHTML = `
-    <div class="invoice-card">
-      <div class="invoice-header">
-        <div class="invoice-brand">👑 Royal Fashion</div>
-        <div class="invoice-brand-sub">Bill Verification</div>
-      </div>
-      <div class="invoice-meta">
-        <div><strong>Bill ID:</strong> ${bill.id}</div>
-        <div><strong>Date:</strong> ${bill.date}</div>
-        <div><strong>Time:</strong> ${bill.time}</div>
-      </div>
-      <table class="invoice-table">
-        <thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table>
-      <div class="invoice-total-row">
-        <span class="invoice-total-label">GRAND TOTAL</span>
-        <span class="invoice-total-amount">₹${bill.total.toLocaleString('en-IN')}</span>
-      </div>
-    </div>`;
+  renderBillHistory(filtered);
 }
+
+
 
 // ========================= BILL HISTORY =========================
 
-/** Render all saved bills in the history list (newest first). */
-function renderBillHistory() {
+/** Render bills in the history list. Defaults to all bills if no argument passed. */
+function renderBillHistory(billsToRender = null) {
   const container = document.getElementById('billHistoryList');
   const badge = document.getElementById('billCountBadge');
-  const bills = JSON.parse(localStorage.getItem('rf_bills') || '[]');
 
-  badge.textContent = `${bills.length} bill${bills.length !== 1 ? 's' : ''}`;
+  // If no specific list provided, load all from storage
+  let bills = billsToRender;
+  if (!bills) {
+    bills = JSON.parse(localStorage.getItem('rf_bills') || '[]');
+  }
+
+  // Update badge count based on total available bills (not just filtered)
+  const totalBills = JSON.parse(localStorage.getItem('rf_bills') || '[]').length;
+  badge.textContent = `${totalBills} bill${totalBills !== 1 ? 's' : ''}`;
 
   if (bills.length === 0) {
     container.innerHTML = `
       <div class="empty-state">
         <span class="empty-icon">📋</span>
-        <h3>No Bills Yet</h3>
-        <p>Generated bills will appear here.</p>
+        <h3>No Bills Found</h3>
+        <p>Try a different search or generate a new bill.</p>
       </div>`;
     return;
   }
 
-  // Show newest first
+  // Show newest first (if it's the full list, otherwise trust the filter order but reverse it for display)
+  // For filtered list, we usually want to see results; for full list, reverse chronological.
+  // Let's always reverse so newer matches appear first.
   const sorted = [...bills].reverse();
 
   container.innerHTML = sorted.map((bill, i) => {
@@ -1157,13 +1380,29 @@ function loadImage() {
 
 // ========================= TOAST =========================
 
-function showToast(message) {
+function showToast(message, allowUndo = false) {
   const existing = document.querySelector('.rf-toast');
   if (existing) existing.remove();
 
   const toast = document.createElement('div');
   toast.className = 'rf-toast';
-  toast.textContent = message;
+
+  const msgSpan = document.createElement('span');
+  msgSpan.textContent = message;
+  toast.appendChild(msgSpan);
+
+  if (allowUndo) {
+    const undoBtn = document.createElement('button');
+    undoBtn.className = 'toast-action-btn';
+    undoBtn.textContent = 'UNDO';
+    undoBtn.onclick = () => {
+      undoLastAction();
+      toast.remove();
+    };
+    toast.appendChild(undoBtn);
+  }
+
+  // toast.textContent = message; // Removed in favor of appendChild logic
 
   Object.assign(toast.style, {
     position: 'fixed', bottom: '24px', left: '50%',
@@ -1175,6 +1414,7 @@ function showToast(message) {
     zIndex: '9999', opacity: '0',
     transition: 'all 0.35s cubic-bezier(0.4, 0, 0.2, 1)',
     textAlign: 'center', maxWidth: '90vw',
+    display: 'flex', alignItems: 'center', justifyContent: 'center'
   });
 
   document.body.appendChild(toast);
@@ -1193,7 +1433,10 @@ function showToast(message) {
 // ========================= KEYBOARD =========================
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeProductModal();
+  if (e.key === 'Escape') {
+    closeProductModal();
+    closeResetModal();
+  }
   if (e.key === 'Enter' && e.target.id === 'newSizeInput') {
     e.preventDefault();
     addSizeToModal();
