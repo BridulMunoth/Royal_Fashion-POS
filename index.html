@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Royal Fashion – Smart Stall POS System</title>
+    <meta name="description"
+        content="Royal Fashion Smart Stall POS System – A premium point-of-sale application for retail fashion stalls." />
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet" />
+
+    <!-- QR Code Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+    <!-- ========================= HEADER ========================= -->
+    <header class="app-header">
+        <div class="header-content">
+            <div class="logo-icon">👑</div>
+            <h1 class="logo-text">Royal Fashion</h1>
+            <p class="logo-subtitle">Smart Stall POS System</p>
+            <div class="gold-underline"></div>
+        </div>
+    </header>
+
+    <!-- ========================= NAVIGATION ========================= -->
+    <nav class="app-nav" id="appNav">
+        <button class="nav-tab active" data-page="products" onclick="switchPage('products')">
+            <span class="nav-icon">📦</span><span class="nav-label">Products</span>
+        </button>
+        <button class="nav-tab" data-page="billing" onclick="switchPage('billing')">
+            <span class="nav-icon">🧾</span><span class="nav-label">Billing</span>
+        </button>
+        <button class="nav-tab" data-page="verify" onclick="switchPage('verify')">
+            <span class="nav-icon">🔍</span><span class="nav-label">Verify</span>
+        </button>
+    </nav>
+
+    <!-- ========================= MAIN ========================= -->
+    <main class="container">
+
+        <!-- ==================== PAGE: PRODUCTS ==================== -->
+        <div class="page active" id="page-products" data-page="products">
+
+            <!-- ========== IMAGE UPLOAD ========== -->
+            <section class="section image-upload-section" id="imageUploadSection">
+                <h2 class="section-title"><span class="section-icon">🖼️</span> Store Branding</h2>
+                <div class="upload-area">
+                    <div class="upload-preview" id="uploadPreview">
+                        <img id="previewImg" src="" alt="Store logo preview" />
+                        <div class="upload-placeholder" id="uploadPlaceholder">
+                            <span class="upload-icon">📷</span>
+                            <span>Upload Store Logo</span>
+                        </div>
+                    </div>
+                    <label class="upload-btn" for="imageInput">
+                        Choose Image
+                        <input type="file" id="imageInput" accept="image/*" hidden />
+                    </label>
+                </div>
+            </section>
+
+            <!-- ========== PRODUCTS & INVENTORY (UNIFIED) ========== -->
+            <section class="section" id="productsSection">
+                <div class="section-header-row">
+                    <h2 class="section-title"><span class="section-icon">📦</span> Products &amp; Inventory</h2>
+                    <button class="btn btn-sm btn-accent" onclick="openProductModal()">
+                        <span class="btn-icon">＋</span> Add Product
+                    </button>
+                </div>
+                <div class="search-bar-wrapper">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="productSearch" class="search-input"
+                        placeholder="Search by name, price, or size..." oninput="filterProducts()" />
+                    <button class="search-clear" id="searchClearBtn" onclick="clearSearch()"
+                        title="Clear search">&times;</button>
+                </div>
+                <div class="products-list" id="productsList">
+                    <!-- Unified product-inventory cards injected by JS -->
+                </div>
+            </section>
+
+            <!-- ========== LIVE SUMMARY ========== -->
+            <section class="section summary-section" id="summarySection">
+                <h2 class="section-title"><span class="section-icon">💰</span> Live Summary</h2>
+                <div class="summary-card">
+                    <div class="summary-label">Grand Total</div>
+                    <div class="summary-amount" id="grandTotal">₹0</div>
+                </div>
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="generateBill()"><span class="btn-icon">🧾</span> Generate
+                        Bill</button>
+                    <button class="btn btn-danger" onclick="resetAll()"><span class="btn-icon">🔄</span> Reset
+                        All</button>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- ==================== PAGE: BILLING ==================== -->
+        <div class="page" id="page-billing" data-page="billing">
+
+            <!-- ========== INVOICE ========== -->
+            <section class="section invoice-section" id="invoiceSection" style="display:none;">
+                <h2 class="section-title"><span class="section-icon">🧾</span> Invoice</h2>
+                <div class="invoice-card" id="invoiceCard"></div>
+                <div class="qr-section" id="qrSection">
+                    <div class="qr-container" id="qrContainer"></div>
+                    <p class="qr-label">📱 Scan to view & download E-Bill</p>
+                </div>
+                <div class="ebill-section" id="ebillSection" style="display:none;">
+                    <h3 class="ebill-title">📄 E-Bill Preview</h3>
+                    <div class="ebill-preview">
+                        <canvas id="ebillCanvas" style="display:none;"></canvas>
+                        <img id="ebillImage" alt="E-Bill Receipt" />
+                    </div>
+                    <button class="btn btn-primary ebill-download-btn" id="downloadEbillBtn" onclick="downloadEbill()">
+                        <span class="btn-icon">⬇️</span> Download E-Bill
+                    </button>
+                </div>
+                <button class="btn btn-accent" onclick="printBill()"><span class="btn-icon">🖨️</span> Print
+                    Bill</button>
+            </section>
+
+            <!-- Placeholder when no bill generated yet -->
+            <section class="section billing-empty" id="billingEmpty">
+                <div class="empty-state">
+                    <span class="empty-icon">🧾</span>
+                    <h3>No Bill Generated Yet</h3>
+                    <p>Go to <strong>Products</strong> tab, update sold quantities, and click <strong>Generate
+                            Bill</strong>.</p>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- ==================== PAGE: VERIFY ==================== -->
+        <div class="page" id="page-verify" data-page="verify">
+
+            <!-- ========== BILL VERIFICATION ========== -->
+            <section class="section verify-section" id="verifySection">
+                <h2 class="section-title"><span class="section-icon">🔍</span> Bill Verification</h2>
+                <div class="verify-form">
+                    <input type="text" id="verifyInput" class="verify-input" placeholder="Enter Bill ID..." />
+                    <button class="btn btn-accent" onclick="verifyBill()"><span class="btn-icon">✅</span>
+                        Verify</button>
+                </div>
+                <div id="verifyResult" class="verify-result"></div>
+            </section>
+
+            <!-- ========== BILL HISTORY ========== -->
+            <section class="section" id="billHistorySection">
+                <div class="section-header-row">
+                    <h2 class="section-title"><span class="section-icon">📋</span> Bill History</h2>
+                    <span class="bill-count-badge" id="billCountBadge">0 bills</span>
+                </div>
+                <div class="bill-history-list" id="billHistoryList">
+                    <!-- Bill cards injected by JS -->
+                </div>
+            </section>
+
+        </div>
+
+    </main>
+
+    <!-- ========================= PRODUCT MODAL ========================= -->
+    <div class="modal-overlay" id="productModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modalTitle">Add New Product</h3>
+                <button class="modal-close" onclick="closeProductModal()" aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="modalEditId" value="" />
+                <div class="form-group">
+                    <label for="modalProductName">Product Name</label>
+                    <input type="text" id="modalProductName" class="form-input" placeholder="e.g. HP, 3P, Kurta..." />
+                </div>
+                <div class="form-group">
+                    <label for="modalProductPrice">Price (₹)</label>
+                    <input type="number" id="modalProductPrice" class="form-input" min="0" placeholder="e.g. 800" />
+                </div>
+                <div class="form-group">
+                    <label>Product Image <span class="form-hint">(max 3 MB)</span></label>
+                    <div class="product-img-upload">
+                        <div class="product-img-preview" id="modalImgPreview">
+                            <img id="modalImgTag" src="" alt="Product preview" />
+                            <div class="product-img-placeholder" id="modalImgPlaceholder">
+                                <span>📷</span>
+                                <span>No image</span>
+                            </div>
+                        </div>
+                        <div class="product-img-actions">
+                            <label class="btn btn-sm btn-outline" for="modalImgInput">
+                                📁 Choose Image
+                                <input type="file" id="modalImgInput" accept="image/*" hidden
+                                    onchange="handleProductImage(this)" />
+                            </label>
+                            <button class="btn btn-sm btn-danger-outline" type="button"
+                                onclick="removeProductImage()">🗑️ Remove</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Sizes / Variants</label>
+                    <div class="size-chips-container" id="modalSizeChips"></div>
+                    <div class="add-size-row">
+                        <input type="text" id="newSizeInput" class="form-input form-input-sm"
+                            placeholder="New size..." />
+                        <button class="btn btn-sm btn-outline" onclick="addSizeToModal()">+ Add</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="saveProduct()"><span class="btn-icon">💾</span> Save
+                    Product</button>
+                <button class="btn btn-outline" onclick="closeProductModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================= FOOTER ========================= -->
+    <footer class="app-footer">
+        <p>© 2026 Royal Fashion · Built with ❤️</p>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+
+</html>

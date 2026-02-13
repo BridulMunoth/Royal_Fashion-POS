@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Royal Fashion – E-Bill</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #1a0a2e 0%, #2d1054 50%, #16082a 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: #333;
+        }
+
+        .card {
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4), 0 0 40px rgba(107, 47, 184, 0.15);
+            max-width: 440px;
+            width: 100%;
+            overflow: hidden;
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ---- Header ---- */
+        .bill-header {
+            background: linear-gradient(135deg, #2d1054, #6b2fb8);
+            color: #fff;
+            text-align: center;
+            padding: 28px 20px 22px;
+            position: relative;
+        }
+
+        .bill-header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 10%;
+            right: 10%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #ffd700, transparent);
+        }
+
+        .crown {
+            font-size: 2rem;
+            margin-bottom: 4px;
+        }
+
+        .brand {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .sub-brand {
+            font-size: 0.65rem;
+            letter-spacing: 3px;
+            opacity: 0.7;
+            margin-top: 2px;
+        }
+
+        /* ---- Meta ---- */
+        .meta {
+            padding: 18px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 0.85rem;
+            border-bottom: 1px dashed #e0d4f0;
+        }
+
+        .meta span {
+            color: #2d1054;
+            font-weight: 600;
+        }
+
+        /* ---- Items ---- */
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        .items-table thead {
+            background: #f5f0ff;
+        }
+
+        .items-table th {
+            padding: 10px 14px;
+            text-align: left;
+            font-weight: 700;
+            color: #2d1054;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+        }
+
+        .items-table th:last-child,
+        .items-table td:last-child {
+            text-align: right;
+        }
+
+        .items-table th:nth-child(2),
+        .items-table th:nth-child(3),
+        .items-table td:nth-child(2),
+        .items-table td:nth-child(3) {
+            text-align: center;
+        }
+
+        .items-table td {
+            padding: 10px 14px;
+            border-bottom: 1px solid #f0ecf5;
+        }
+
+        .items-table tbody tr:nth-child(even) {
+            background: #faf8ff;
+        }
+
+        /* ---- Total ---- */
+        .total-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            background: #2d1054;
+            color: #fff;
+        }
+
+        .total-label {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .total-amount {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 800;
+            font-size: 1.25rem;
+            color: #ffd700;
+        }
+
+        /* ---- Footer ---- */
+        .bill-footer {
+            text-align: center;
+            padding: 18px 20px;
+            color: #999;
+            font-size: 0.75rem;
+            line-height: 1.6;
+        }
+
+        /* ---- Download Button ---- */
+        .download-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            max-width: 440px;
+            margin-top: 18px;
+            padding: 16px 28px;
+            background: linear-gradient(135deg, #ffd700, #f0c000);
+            color: #2d1054;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 1rem;
+            font-weight: 800;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            box-shadow: 0 6px 24px rgba(255, 215, 0, 0.35);
+            transition: transform 0.2s, box-shadow 0.2s;
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+        }
+
+        .download-btn:active {
+            transform: scale(0.97);
+            box-shadow: 0 3px 12px rgba(255, 215, 0, 0.25);
+        }
+
+        .download-icon {
+            font-size: 1.3rem;
+        }
+
+        /* ---- Error ---- */
+        .error-card {
+            background: #fff;
+            border-radius: 20px;
+            padding: 48px 32px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+        }
+
+        .error-card .emoji {
+            font-size: 3rem;
+            margin-bottom: 12px;
+        }
+
+        .error-card h2 {
+            font-family: 'Montserrat', sans-serif;
+            color: #2d1054;
+            margin-bottom: 8px;
+        }
+
+        .error-card p {
+            color: #888;
+            font-size: 0.9rem;
+        }
+
+        /* ---- Hidden canvas ---- */
+        #receiptCanvas {
+            display: none;
+        }
+
+        /* ---- Powered by ---- */
+        .powered {
+            margin-top: 20px;
+            color: rgba(255, 255, 255, 0.35);
+            font-size: 0.7rem;
+            text-align: center;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app"></div>
+    <canvas id="receiptCanvas"></canvas>
+
+    <script>
+        // Read bill data from URL hash
+        function getBillData() {
+            try {
+                const hash = window.location.hash.slice(1);
+                if (!hash) return null;
+                const json = decodeURIComponent(atob(hash));
+                return JSON.parse(json);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function renderError() {
+            document.getElementById('app').innerHTML = `
+        <div class="error-card">
+          <div class="emoji">😕</div>
+          <h2>Invalid Bill</h2>
+          <p>This QR code doesn't contain valid bill data.</p>
+        </div>`;
+        }
+
+        function renderBill(bill) {
+            const itemRows = bill.items.map(i => `
+        <tr>
+          <td>${i.name}</td>
+          <td>${i.qty}</td>
+          <td>₹${Number(i.price).toLocaleString('en-IN')}</td>
+          <td>₹${Number(i.subtotal).toLocaleString('en-IN')}</td>
+        </tr>`).join('');
+
+            document.getElementById('app').innerHTML = `
+        <div class="card">
+          <div class="bill-header">
+            <div class="crown">👑</div>
+            <div class="brand">ROYAL FASHION</div>
+            <div class="sub-brand">SMART STALL POS SYSTEM</div>
+          </div>
+          <div class="meta">
+            <div><span>Bill ID:</span> ${bill.id}</div>
+            <div><span>Date:</span> ${bill.date}</div>
+            <div><span>Time:</span> ${bill.time}</div>
+          </div>
+          <table class="items-table">
+            <thead><tr><th>ITEM</th><th>QTY</th><th>PRICE</th><th>TOTAL</th></tr></thead>
+            <tbody>${itemRows}</tbody>
+          </table>
+          <div class="total-bar">
+            <span class="total-label">GRAND TOTAL</span>
+            <span class="total-amount">₹${Number(bill.total).toLocaleString('en-IN')}</span>
+          </div>
+          <div class="bill-footer">
+            Thank you for shopping with us!<br/>
+            Royal Fashion — Quality you can trust
+          </div>
+        </div>
+        <button class="download-btn" onclick="downloadReceipt()">
+          <span class="download-icon">⬇️</span> Download E-Bill
+        </button>
+        <div class="powered">Powered by Royal Fashion POS</div>`;
+        }
+
+        /** Draw receipt on canvas & download as PNG */
+        function downloadReceipt() {
+            const bill = getBillData();
+            if (!bill) return;
+
+            const canvas = document.getElementById('receiptCanvas');
+            const ctx = canvas.getContext('2d');
+
+            const W = 480;
+            const pad = 32;
+            const lineH = 28;
+            const headerH = 100;
+            const tableHeaderH = 36;
+            const itemH = bill.items.length * lineH;
+            const totalBlockH = 56;
+            const footerH = 70;
+            const gap = 20;
+            const totalCanvasH = headerH + 90 + tableHeaderH + itemH + totalBlockH + footerH + gap * 4 + 40;
+
+            canvas.width = W;
+            canvas.height = totalCanvasH;
+
+            // Background
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, W, totalCanvasH);
+
+            // Header gradient
+            const hg = ctx.createLinearGradient(0, 0, W, headerH);
+            hg.addColorStop(0, '#2d1054');
+            hg.addColorStop(1, '#6b2fb8');
+            ctx.fillStyle = hg;
+            ctx.fillRect(0, 0, W, headerH);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ffd700';
+            ctx.font = 'bold 26px serif';
+            ctx.fillText('👑', W / 2, 36);
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 22px Montserrat, sans-serif';
+            ctx.fillText('ROYAL FASHION', W / 2, 64);
+            ctx.fillStyle = 'rgba(255,255,255,0.7)';
+            ctx.font = '11px Poppins, sans-serif';
+            ctx.fillText('SMART STALL POS SYSTEM', W / 2, 85);
+
+            // Gold accent
+            const gg = ctx.createLinearGradient(pad, headerH, W - pad, headerH);
+            gg.addColorStop(0, 'transparent');
+            gg.addColorStop(0.2, '#d4a843');
+            gg.addColorStop(0.5, '#ffd700');
+            gg.addColorStop(0.8, '#d4a843');
+            gg.addColorStop(1, 'transparent');
+            ctx.strokeStyle = gg;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(pad, headerH + 1);
+            ctx.lineTo(W - pad, headerH + 1);
+            ctx.stroke();
+
+            // Meta
+            let y = headerH + 28;
+            ctx.textAlign = 'left';
+            const metaFields = [
+                ['Bill ID:', bill.id],
+                ['Date:', bill.date],
+                ['Time:', bill.time],
+            ];
+            metaFields.forEach(([label, val]) => {
+                ctx.fillStyle = '#2d1054';
+                ctx.font = 'bold 14px Poppins, sans-serif';
+                ctx.fillText(label, pad, y);
+                ctx.fillStyle = '#333';
+                ctx.font = '14px Poppins, sans-serif';
+                ctx.fillText(val, pad + 62, y);
+                y += 24;
+            });
+            y += 4;
+
+            // Dashed divider helper
+            function dash(yy) {
+                ctx.strokeStyle = '#e0d4f0';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                ctx.moveTo(pad, yy);
+                ctx.lineTo(W - pad, yy);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+            dash(y);
+            y += gap;
+
+            // Table header
+            ctx.fillStyle = '#f5f0ff';
+            ctx.fillRect(pad, y - 4, W - pad * 2, tableHeaderH);
+            ctx.fillStyle = '#2d1054';
+            ctx.font = 'bold 13px Poppins, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('ITEM', pad + 10, y + 20);
+            ctx.textAlign = 'center';
+            ctx.fillText('QTY', W / 2 - 20, y + 20);
+            ctx.fillText('PRICE', W / 2 + 50, y + 20);
+            ctx.textAlign = 'right';
+            ctx.fillText('TOTAL', W - pad - 10, y + 20);
+            y += tableHeaderH + 8;
+
+            // Rows
+            bill.items.forEach((item, i) => {
+                const ry = y + i * lineH;
+                if (i % 2 === 0) {
+                    ctx.fillStyle = '#faf8ff';
+                    ctx.fillRect(pad, ry - 6, W - pad * 2, lineH);
+                }
+                ctx.fillStyle = '#333';
+                ctx.font = '13px Poppins, sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText(item.name, pad + 10, ry + 14);
+                ctx.textAlign = 'center';
+                ctx.fillText(String(item.qty), W / 2 - 20, ry + 14);
+                ctx.fillText('Rs.' + item.price, W / 2 + 50, ry + 14);
+                ctx.textAlign = 'right';
+                ctx.fillText('Rs.' + Number(item.subtotal).toLocaleString('en-IN'), W - pad - 10, ry + 14);
+            });
+            y += itemH + 12;
+
+            dash(y);
+            y += gap;
+
+            // Total bar
+            ctx.fillStyle = '#2d1054';
+            ctx.fillRect(pad, y - 4, W - pad * 2, 40);
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 16px Montserrat, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('GRAND TOTAL', pad + 14, y + 22);
+            ctx.fillStyle = '#ffd700';
+            ctx.font = 'bold 18px Montserrat, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText('Rs.' + Number(bill.total).toLocaleString('en-IN'), W - pad - 14, y + 23);
+            y += totalBlockH;
+
+            // Footer
+            ctx.fillStyle = '#999';
+            ctx.font = '11px Poppins, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Thank you for shopping with us!', W / 2, y + 14);
+            ctx.fillText('Royal Fashion - Quality you can trust', W / 2, y + 32);
+
+            // Download
+            const link = document.createElement('a');
+            link.download = 'Royal_Fashion_' + bill.id + '.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        // ---- Init ----
+        const bill = getBillData();
+        if (bill && bill.id && bill.items) {
+            renderBill(bill);
+        } else {
+            renderError();
+        }
+    </script>
+</body>
+
+</html>
